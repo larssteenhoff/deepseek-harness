@@ -14,7 +14,7 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import * as SubagentSpawn from '@deepseek-ai/dsh-subagent-spawn-in-process'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
-import SubagentRuntime from '../src/index.ts'
+import SubagentRuntime, { SUBAGENT_DESCRIPTOR_VERSION } from '../src/index.ts'
 import { loadStoredSession } from './persistence-helpers.ts'
 import { TestSessionQuery } from './test-session-query.ts'
 import { bindSubagentActivation, managerState, subagentManager } from './manager-internals.ts'
@@ -144,7 +144,8 @@ describe('subagent sibling messages', () => {
       .toEqual([3, 3])
 
     await ctx.subagents.sendMessage(sender, b, [{ type: 'text', text: 'hello' }], { signal })
-    const delivered = (await storedUserMessages(ctx, b)).find(event => event.data.source.kind === 'agent-message')!
+    const delivered = (await storedUserMessages(ctx, b)).find(event => event.data.source.kind === 'agent-message'
+      && event.data.source.senderSessionId === a)!
     expect(textOf(delivered)).toBe('Agent agent-1 sent a message: hello')
     expect(delivered.data.source).toEqual({ kind: 'agent-message', form: 'relay', senderSessionId: a })
     ctx.subagents.interrupt(a, { kind: 'ancestor', agent: parent })
@@ -174,7 +175,7 @@ describe('tree-wide messages', () => {
     expect(() => ctx.subagents.rootOf({ ...parent })).toThrow(expect.objectContaining({ code: 'UNAUTHORIZED' }))
     const source = ctx.sessions.create(brandString<SessionId>('fork-source'), { meta: { origin: 'subagent', parentSession: parent.id } })
     source.append('turn/start', { turn: 1 })
-    source.append('subagent/descriptor', { version: 3, mode: 'one-shot', provider: 'spawn', label: 'source' })
+    source.append('subagent/descriptor', { version: SUBAGENT_DESCRIPTOR_VERSION, mode: 'one-shot', provider: 'spawn', label: 'source' })
     source.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
     const fork = ctx.sessions.fork(source, undefined, brandString<SessionId>('ordinary-fork'))
     const caller = { ...parent, id: fork.id, session: fork }
@@ -238,7 +239,8 @@ describe('tree-wide messages', () => {
     await ctx.subagents.sendMessage(sender, leafId, [{ type: 'text', text: 'cold cousin' }], { signal })
 
     const messages = await storedUserMessages(ctx, leafId)
-    const delivered = messages.find(event => event.data.source.kind === 'agent-message')!
+    const delivered = messages.find(event => event.data.source.kind === 'agent-message'
+      && event.data.source.senderSessionId === a)!
     expect(textOf(delivered)).toBe('Agent agent-2 sent a message: cold cousin')
     expect(delivered.data.source).toEqual({ kind: 'agent-message', form: 'relay', senderSessionId: a })
     await settled(ctx, branchId)

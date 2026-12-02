@@ -2,8 +2,8 @@
 
 import { useState, type ReactNode } from 'react'
 import clsx from 'clsx'
-import { IconEllipsisOutlineRegular, Menu, Tooltip, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { IconEllipsisOutlineRegular, Menu, Tooltip, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './locales.ts'
 import { foldOf } from './toolbar-fold.ts'
 import { lensEntries, lensOfRow, NO_LENS, type LensChoice } from './LensFilter.tsx'
@@ -80,7 +80,7 @@ export function ViewOptionsMenu({ options, visible, t }: PropsLocale<typeof NS> 
         run(id)
       }}
       anchor={(
-        <Tooltip label={t('diff.moreOptions')} side="bottom">
+        <Tooltip label={t('diff.moreOptions')} side="bottom" delayMs={500}>
           <button type="button" className={clsx(css.tool, css.more)} aria-label={t('diff.moreOptions')}
             aria-haspopup="menu" aria-expanded={open} data-forge-view-options=""
             onClick={(event) => { setFold(fold === null ? foldOf(event.currentTarget) : null) }}>

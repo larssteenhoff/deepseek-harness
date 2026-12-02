@@ -1,22 +1,21 @@
 /** Direct Settings launcher for the sidebar footer. */
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { IconSettingsOutlineMedium, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
+import { useEffect, useRef, useState } from 'react'
+import { IconSettingsOutlineMedium, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { AccountSectionInjected } from './AccountSection.tsx'
 import { SignInDialog } from './SignInDialog.tsx'
 import type {} from './account-ui.ts'
 import css from './AccountMenu.module.css'
 
 /** Settings trigger composed by the settings shell. */
-export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsRenderSlots<'settings.launcher.notifications'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>
+export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>
 
 /** @param props - sidebar geometry, settings navigation, and account notices. @returns direct Settings button. */
 export function AccountMenu({
   subscribeSessionExpired, subscribeModelSignInRequired, wide, settingsShortcut, openSettings, settingsOpen,
-  refreshAccount, showLogin, openOnboarding, start, cancel, renderSlot,
+  refreshAccount, showLogin, openOnboarding, start, cancel,
   readCodexWeeklyQuota, useAccount, useTheme, t,
 }: AccountMenuProps) {
-  const anchor = useRef<HTMLDivElement>(null)
   const account = useAccount(state => state)
   const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)
   const [signInNotice, setSignInNotice] = useState(0)
@@ -36,19 +35,14 @@ export function AccountMenu({
     const interval = window.setInterval(refresh, 5 * 60_000)
     return () => { active = false; window.clearInterval(interval) }
   }, [readCodexWeeklyQuota])
-  const openAccount = useCallback(() => { openSettings('account') }, [openSettings])
-  const signedIn = account.view?.status === 'credential-stored'
   const settingsWasOpen = useRef(false)
   useEffect(() => {
     if (settingsOpen && !settingsWasOpen.current) void refreshAccount()
     settingsWasOpen.current = settingsOpen
   }, [refreshAccount, settingsOpen])
-  return <div ref={anchor} className={css.root}>
+  return <div className={css.root}>
     {signInNotice > 0 && <Toast key={signInNotice} text={t('modelSignInRequired')} onDone={() => { setSignInNotice(0) }} />}
     {expiryNotice && <Toast text={t('sessionExpired')} onDone={() => { setExpiryNotice(false) }} />}
-    <div hidden={!wide}>{renderSlot('settings.launcher.notifications', {
-      active: signedIn && !account.desktopOnboardingVisible && !account.onboarding, openAccount,
-    })}</div>
     {wide && weeklyQuota !== null && <div className={css.quota}
       title={weeklyQuota.resetsAt === null ? undefined : new Date(weeklyQuota.resetsAt * 1000).toLocaleString()}>
       <span className={css.quotaLabel}>{t('openaiWeeklyUsage')}</span>

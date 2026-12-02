@@ -2,7 +2,7 @@
 /** General Settings server actions and lifecycle switches. */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { QwenServerRow } from '../src/client/QwenServerRow.tsx'
 import { en, type SettingsKey } from '../src/client/locales.ts'
 import type { QwenServerBridge, QwenServerPreferences, QwenServerState } from '../src/types.ts'

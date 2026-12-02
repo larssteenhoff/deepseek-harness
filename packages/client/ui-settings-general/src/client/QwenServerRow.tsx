@@ -1,7 +1,7 @@
 /** Desktop General Settings controls for the local Qwen server. */
 import { useEffect, useRef, useState } from 'react'
-import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { QwenServerBridge, QwenServerPreferences, QwenServerState } from '../types.ts'
 import css from './QwenServerRow.module.css'
 

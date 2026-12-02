@@ -14,6 +14,13 @@ import {
   runApprovalCheck as runPublisher,
   publishApprovalPhase,
 } from './check-approval.mjs'
+import {
+  HEAD_SHA,
+  comment,
+  delegationApi,
+  evaluateDelegation,
+  pullRequestEvent,
+} from './review-fixtures.mjs'
 
 const policySource = readFileSync(new URL('approval-policy.json', import.meta.url), 'utf8')
 const emptyCheckRuns = { total_count: 0, check_runs: [] }
@@ -24,20 +31,8 @@ const withoutComments = api => withoutChecks((path, options) => path.includes('/
 const evaluateApproval = options => evaluateWithHistory({ getMergedCount: async () => 0, ...options, api: withoutComments(options.api) })
 const runWithHistory = options => runPublisher({ ...options, api: withoutChecks(options.api) })
 const runApprovalCheck = options => runWithHistory({ getMergedCount: async () => 0, ...options, api: withoutComments(options.api) })
-const HEAD_SHA = '1234567890abcdef1234567890abcdef12345678'
 
-const pullRequestEvent = ({ author = 'author', draft = false } = {}) => ({
-  repository: { full_name: 'deepseek-harness/deepseek-harness' },
-  pull_request: {
-    number: 42,
-    state: 'open',
-    draft,
-    user: { login: author, node_id: 'author-id' },
-    head: { sha: HEAD_SHA },
-  },
-})
-
-const review = (login, state, submitted_at = '2026-09-14T00:00:00Z', id = 10) => ({ user: { login }, state, submitted_at, id })
+const review = (login, state, submitted_at = '2026-09-14T00:00:00Z', id = 10) => ({ user: { login, id: 1001 }, state, submitted_at, id })
 
 test('loads the repository approval score policy', () => {
   const policy = parseApprovalPolicy(policySource)
@@ -45,7 +40,9 @@ test('loads the repository approval score policy', () => {
   assert.equal(policy.defaultPoints, 1)
   assert.deepEqual([...policy.reviewerPoints], [
     ['07akioni', 2],
+    ['creatixchu', 2],
     ['imccyu', 2],
+    ['leggasai', 2],
     ['tianyicui', 2],
     ['tianyicui-bot', 2],
     ['turtle1999', 2],
@@ -668,6 +665,21 @@ for (const [mergedCount, credit] of [[0, 0], [1, 0.011], [50, 0.55], [99, 1.089]
   })
 }
 
+test('turtle2099 contributes fixed author points without a history lookup', async () => {
+  const output = []
+  const result = await runApprovalCheck({
+    event: pullRequestEvent({ author: 'Turtle2099' }), policySource, runUrl: 'https://github.example/run/1',
+    getMergedCount: async () => { throw new Error('fixed author credit must skip history') },
+    getOwnership: async () => ({ totalLines: 10, reviewerLines: { writer: 2 } }),
+    api: async path => path.includes('/reviews?') ? [review('writer', 'APPROVED')] : { permission: 'write' },
+    write: line => output.push(line),
+  })
+  assert.deepEqual(result.authorCredit, { mergedCount: null, points: 0.2 })
+  assert.equal(result.approvals[0].points, 1.8)
+  assert.equal(result.state, 'success')
+  assert.ok(output.includes('Author credit: 0.2 (fixed for @Turtle2099).'))
+})
+
 test('combines author credit and reviewer ownership at the passing threshold', async () => {
   for (let mergedCount = 0; mergedCount <= 90; mergedCount++) {
     const result = await evaluateApproval({
@@ -808,32 +820,6 @@ test('bot authors receive the same history credit', async () => {
   })
   assert.equal(result.authorCredit.points, 1.1)
   assert.equal(result.state, 'success')
-})
-
-const comment = (login, body, created_at = '2026-09-15T00:00:00Z', id = 1) => ({
-  user: { login, node_id: `account:${login.toLowerCase()}` }, body, created_at, id, node_id: `comment:${login}:${id}:${body}:${created_at}`,
-})
-
-function delegationApi({ comments = [], reviews = [], permissions = {} } = {}) {
-  return async (path, options) => {
-    if (path === '/graphql') return { data: { nodes: options.body.variables.ids.map(id => {
-      const entry = comments.find(comment => comment.node_id === id)
-      return { id, body: entry.body, createdAt: entry.created_at, author: { id: entry.user.node_id }, lastEditedAt: null, editor: null,
-        ...entry.editorMetadata }
-    }) } }
-    if (path.includes('/comments?')) return comments
-    if (path.includes('/reviews?')) return reviews
-    const match = /\/collaborators\/([^/]+)\/permission$/u.exec(path)
-    if (match) return { permission: permissions[decodeURIComponent(match[1]).toLowerCase()] ?? 'write' }
-    throw new Error(`unexpected API path ${path}`)
-  }
-}
-
-const evaluateDelegation = options => evaluateWithHistory({
-  event: pullRequestEvent(), policySource,
-  getMergedCount: async () => 0,
-  getOwnership: async () => ({ totalLines: 0, reviewerLines: {} }),
-  ...options,
 })
 
 test('delegates the sender fixed points once after the recipient approves, retaining both blockers', async () => {
@@ -1172,7 +1158,7 @@ test('reads all comment pages, logs the score owner, and fails closed on missing
     [() => ({}), /comments response is not an array/u],
     [() => [null], /comment is not an object/u],
     [() => [{ user: { login: 'writer' } }], /comment has no body/u],
-    [() => [{ user: {}, body: '/delegate @writer' }], /delegation author has an invalid login/u],
+    [() => [{ user: { id: 1001 }, body: '/delegate @writer' }], /delegation author has an invalid login/u],
     [() => Array.from({ length: 100 }, () => comment('writer', 'text')), /comments exceed 3000/u],
   ]) {
     await assert.rejects(run(comments), message)

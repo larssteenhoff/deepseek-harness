@@ -19,10 +19,10 @@ import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/clie
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
   GlobalStandardProps, PropsRenderSlots, SessionStandardProps, SlotRendererHost,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     'trt.panel': { kind: 'single'; scope: 'root'; owner: { label?: string } }
     'trt.chat': { kind: 'single'; scope: 'session' }
@@ -265,11 +265,22 @@ describe('sessions', () => {
     const second = runtime.sessions.retain(id, { source: 'testOperation' })
     const scope = first.binding.ctx
     await Promise.all([first.ready, second.ready])
-    expect(info.getSnapshot()).toEqual({ referenceCount: 2, retainedBy: { testOperation: 2 } })
+    expect(info.getSnapshot()).toEqual({ referenceCount: 2, retainedBy: { testOperation: 2 }, connectionCount: 2 })
     expect(runtime.sessions.list.getSnapshot().byId[id]?.retainedBy).toEqual({ testOperation: 2 })
+    expect('retainedFacets' in info.getSnapshot()).toBe(false)
+    const rendered = runtime.sessions.retain(id)
+    expect(info.getSnapshot().retainedFacets).toEqual({ conversation: 1 })
+    rendered.release()
+    const draftHeld = runtime.sessions.retain(id, { source: 'testOperation', connection: false })
+    await draftHeld.ready
+    expect(info.getSnapshot()).toMatchObject({ referenceCount: 3, connectionCount: 2 })
     first.release()
-    expect(info.getSnapshot()).toEqual({ referenceCount: 1, retainedBy: { testOperation: 1 } })
     second.release()
+    expect(info.getSnapshot()).toEqual({ referenceCount: 1, retainedBy: { testOperation: 1 } })
+    const another = runtime.sessions.retain(id, { source: 'testOperation', connection: false })
+    another.release()
+    draftHeld.release()
+    expect('retainedFacets' in info.getSnapshot()).toBe(false)
     await scope.fiber.dispose()
     expect(info.getSnapshot()).toEqual({ referenceCount: 0, retainedBy: {} })
 

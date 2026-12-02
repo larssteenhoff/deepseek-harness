@@ -8,6 +8,34 @@ DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的�
 
 文档：[https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
 
+## 在 Mac 上使用 Harness 和 TensorFold Bar（此分支）
+
+此分支提供名为 **Harness** 的桌面应用。编码智能体使用在本机运行的 [TensorFold](https://github.com/ashhart/TensorFold) 模型，由菜单栏应用 [TensorFold Bar](https://github.com/larssteenhoff/TensorFoldBar) 控制。在搭载 Apple 芯片的 Mac 上，可以在终端运行一条命令安装两个预构建应用，无需预先安装其他软件：
+
+```sh
+curl -fsSL https://github.com/larssteenhoff/deepseek-harness/releases/latest/download/install-mac.sh | bash
+```
+
+脚本下载[最新发布版本](https://github.com/larssteenhoff/deepseek-harness/releases/latest)，安装 `~/Applications/Harness.app` 和 `~/Applications/TensorFold Bar.app`，并配置 Harness 桌面配置档：
+
+- 将本地 TensorFold 服务（`http://127.0.0.1:8080/v1`，模型名 `local-model`）设为默认模型。
+- [`tensorfold-launcher`](tensorfold-launcher/client.js)：在侧栏的“设置”上方添加 TensorFold 按钮，打开 TensorFold Bar。应用未安装时，按钮打开其 GitHub 页面。
+- [`harness-colors`](harness-colors/client.js)：在深色主题中将侧栏背景设为 `#202020`，主区域设为 `#181818`。
+- [`remove-logo`](remove-logo/client.js)：隐藏侧栏品牌标志和名称。
+
+再次运行同一命令可更新两个应用并保留设置。通过 TensorFold Bar 菜单选择模型和上下文窗口。首次启动模型会下载权重，默认 Qwen3.5 2B 约为 1.6 GB，最大的模型超过 100 GB。TensorFold Bar 会同步更新 Harness 的模型条目。
+
+两个应用均使用临时签名，未经 Apple 公证。安装脚本会移除下载隔离标记。若通过浏览器下载发布文件，需要在 macOS“系统设置 → 隐私与安全性”中允许打开应用。
+
+若从源代码构建 Harness（需要 [Node.js](https://nodejs.org/en/download) 24.9 或更高版本），请在代码检出目录中运行脚本。脚本会链接检出目录中的插件，因此请保留该目录：
+
+```sh
+git clone https://github.com/larssteenhoff/deepseek-harness.git ~/deepseek-harness
+~/deepseek-harness/install-mac.sh
+```
+
+可用选项包括 `--prebuilt`、`--build-tensorfold-bar`、`--skip-harness`、`--skip-tensorfold-bar` 和 `--no-launch`。详见 `./install-mac.sh --help`。
+
 ## 开发者预览
 
 DeepSeek Harness 处于 _开发者预览_ 阶段，正在快速迭代。**未来将出现破坏兼容性的变更。**
