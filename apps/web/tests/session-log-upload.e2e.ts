@@ -1,4 +1,5 @@
 /** Browser saves control the session-log field on real DeepSeek HTTP requests. */
+import { mockDeepSeekDomain } from '../../../packages/test-support/llm-mock-server/tests/deepseek-domain.ts'
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -18,7 +19,7 @@ it.skipIf(webSnapshotMode() === 'record')('persists the upload switch and omits 
   const key = credentialRef('DSH_UPLOAD_BROWSER_KEY')
   const overlay = join(root, 'upload.yml')
   await writeFile(overlay, JSON.stringify([
-    { id: 'llm-deepseek', config: { baseURL: server.baseURL, apiKeyEnv: key } },
+    { id: 'llm-deepseek', config: { baseURL: mockDeepSeekDomain(server.baseURL), apiKeyEnv: key } },
     { id: 'session-log-deepseek', disabled: false, config: { enabled: true } },
     { id: 'ui-settings-session-log', disabled: false },
     { id: 'agent-default-model', config: { provider: 'deepseek-official', model: 'deepseek-v4-flash' } },
