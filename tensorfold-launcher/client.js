@@ -25,18 +25,35 @@ window.__ModuleLoader__.load({ id: '@local/tensorfold-launcher', factory: (requi
       h('path', { d: 'M6 1.75v2.25M10 1.75v2.25M6 12v2.25M10 12v2.25M1.75 6h2.25M1.75 10h2.25M12 6h2.25M12 10h2.25' }));
   }
 
-  const REPOSITORY = 'https://github.com/larssteenhoff/TensorFoldBar';
-
   function LaunchButton({ wide }) {
+    const [installed, setInstalled] = React.useState(false);
     const [state, setState] = React.useState('idle');
+    React.useEffect(() => {
+      let request;
+      const check = async () => {
+        request?.abort();
+        const current = new AbortController();
+        request = current;
+        try {
+          const response = await fetch('tensorfold-bar/open', { signal: current.signal, cache: 'no-store' });
+          const available = response.ok && (await response.json()).installed === true;
+          if (!current.signal.aborted) setInstalled(available);
+        } catch {
+          if (!current.signal.aborted) setInstalled(false);
+        }
+      };
+      check();
+      window.addEventListener('focus', check);
+      return () => { window.removeEventListener('focus', check); request?.abort(); };
+    }, []);
+    if (!installed) return null;
     const open = async () => {
       setState('busy');
       try {
         const response = await fetch('tensorfold-bar/open', { method: 'POST' });
         if (response.status === 404) {
-          // Not installed: show where to get it. The desktop app opens http(s) links in the browser.
-          window.open(REPOSITORY, '_blank', 'noopener');
-          setState('missing');
+          setInstalled(false);
+          setState('idle');
           return;
         }
         setState(response.ok ? 'idle' : 'error');
@@ -45,9 +62,7 @@ window.__ModuleLoader__.load({ id: '@local/tensorfold-launcher', factory: (requi
         setState('error');
       }
     };
-    const title = state === 'missing'
-      ? 'TensorFold Bar is not installed — opened its GitHub page'
-      : state === 'error' ? 'TensorFold Bar could not be opened' : 'Open TensorFold Bar';
+    const title = state === 'error' ? 'TensorFold Bar could not be opened' : 'Open TensorFold Bar';
     return h('button', {
       type: 'button', className: 'tf-launch', 'data-collapsed': String(!wide), 'data-state': state,
       'aria-label': title, title, disabled: state === 'busy', onClick: open,

@@ -2,7 +2,7 @@
  * Host half: an owner-only POST route that opens TensorFold Bar. Opening it while it is
  * already running only re-activates it, so the route is safe to call repeatedly.
  */
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 
 export const name = 'tensorfold-launcher'
 export const inject = ['webServer']
@@ -22,8 +22,18 @@ export function apply(ctx) {
     path: PATH,
     handler: (req, res, peer) => {
       if (peer?.principal.kind !== 'owner') return reply(res, 403, { code: 'forbidden' })
+      if (req.method === 'GET') {
+        if (process.platform !== 'darwin') return reply(res, 200, { installed: false })
+        // Launch Services resolves the bundle identifier without starting the app.
+        execFile('/usr/bin/osascript', ['-l', 'JavaScript', '-e',
+          `ObjC.import('AppKit'); Boolean(ObjC.unwrap($.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier('${BUNDLE_ID}').path))`,
+        ], { timeout: 5000 }, (error, stdout) => {
+          reply(res, 200, { installed: !error && stdout.trim() === 'true' })
+        })
+        return
+      }
       if (req.method !== 'POST') {
-        res.setHeader('allow', 'POST')
+        res.setHeader('allow', 'GET, POST')
         return reply(res, 405, { code: 'method-not-allowed' })
       }
       // `open -b` exits non-zero when no installed app has the bundle id.

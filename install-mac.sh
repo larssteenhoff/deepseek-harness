@@ -176,7 +176,7 @@ EOF
           - id: local-model
             name: TensorFold
             contextWindow: 65536
-            maxTokens: 8192
+            maxTokens: 16384
             input:
               - text
             reasoningEfforts: false

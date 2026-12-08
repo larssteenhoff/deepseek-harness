@@ -19,7 +19,7 @@ curl -fsSL https://github.com/larssteenhoff/deepseek-harness/releases/latest/dow
 脚本下载[最新发布版本](https://github.com/larssteenhoff/deepseek-harness/releases/latest)，安装 `~/Applications/Harness.app` 和 `~/Applications/TensorFold Bar.app`，并配置 Harness 桌面配置档：
 
 - 将本地 TensorFold 服务（`http://127.0.0.1:8080/v1`，模型名 `local-model`）设为默认模型。
-- [`tensorfold-launcher`](tensorfold-launcher/client.js)：在侧栏的“设置”上方添加 TensorFold 按钮，打开 TensorFold Bar。应用未安装时，按钮打开其 GitHub 页面。
+- [`tensorfold-launcher`](tensorfold-launcher/client.js)：安装 TensorFold Bar 后，侧栏的“设置”上方会显示可打开该应用的 TensorFold 按钮。
 - [`harness-colors`](harness-colors/client.js)：在深色主题中将侧栏背景设为 `#202020`，主区域设为 `#181818`。
 - [`remove-logo`](remove-logo/client.js)：隐藏侧栏品牌标志和名称。
 

@@ -19,7 +19,7 @@ curl -fsSL https://github.com/larssteenhoff/deepseek-harness/releases/latest/dow
 The script downloads the [latest release](https://github.com/larssteenhoff/deepseek-harness/releases/latest), installs `~/Applications/Harness.app` and `~/Applications/TensorFold Bar.app`, and sets up the Harness desktop profile:
 
 - the local TensorFold server (`http://127.0.0.1:8080/v1`, model `local-model`) as the default model,
-- [`tensorfold-launcher`](tensorfold-launcher/client.js): a TensorFold button above Settings in the sidebar that opens TensorFold Bar, or its GitHub page when it is not installed,
+- [`tensorfold-launcher`](tensorfold-launcher/client.js): a sidebar button above Settings that appears when TensorFold Bar is installed and opens the app,
 - [`harness-colors`](harness-colors/client.js): a solid `#202020` sidebar and `#181818` main area in the dark theme,
 - [`remove-logo`](remove-logo/client.js): hides the sidebar brand mark and name.
 
