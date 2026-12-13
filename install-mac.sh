@@ -10,13 +10,17 @@
 #   2. Installs ~/Applications/TensorFold Bar.app: downloaded, or with --build-tensorfold-bar
 #      cloned into ~/TensorFoldBar (or TENSORFOLD_BAR_DIR) and built.
 #   3. Sets up the Harness desktop profile (~/.dsh/profiles/desktop): this fork's plugins
-#      remove-logo, harness-colors and tensorfold-launcher, and a "TensorFold (local)" model at
-#      http://127.0.0.1:8080/v1 as the default model.
+#      remove-logo, harness-colors, tensorfold-launcher, session-toggles, ios-compat and
+#      mux-probe, and a "TensorFold (local)" model at http://127.0.0.1:8080/v1 as the
+#      default model. A web profile (~/.dsh/profiles/web) that already exists gets the same
+#      plugins, so the browser client keeps the desktop's session toggles, hidden logo and
+#      Safari 16.7 polyfills.
 #
 # Running it again updates both apps and leaves existing profile settings in place.
 # Environment: INSTALL_APPS_DIR (default ~/Applications), DSH_PROFILE_DIR (default
-# ~/.dsh/profiles/desktop) and DSH_LOCAL_PLUGINS_DIR (default ~/.dsh/local-plugins, prebuilt only)
-# move what is installed; HARNESS_RELEASE_URL replaces the release download address.
+# ~/.dsh/profiles/desktop), DSH_WEB_PROFILE_DIR (default ~/.dsh/profiles/web) and
+# DSH_LOCAL_PLUGINS_DIR (default ~/.dsh/local-plugins, prebuilt only) move what is installed;
+# HARNESS_RELEASE_URL replaces the release download address.
 set -euo pipefail
 
 RELEASE_URL=${HARNESS_RELEASE_URL:-https://github.com/larssteenhoff/deepseek-harness/releases/latest/download}
@@ -24,8 +28,9 @@ TENSORFOLD_BAR_REPO=https://github.com/larssteenhoff/TensorFoldBar.git
 TENSORFOLD_BAR_DIR=${TENSORFOLD_BAR_DIR:-$HOME/TensorFoldBar}
 APPS=${INSTALL_APPS_DIR:-$HOME/Applications}
 PROFILE=${DSH_PROFILE_DIR:-$HOME/.dsh/profiles/desktop}
+WEB_PROFILE=${DSH_WEB_PROFILE_DIR:-$HOME/.dsh/profiles/web}
 PLUGINS_DIR=${DSH_LOCAL_PLUGINS_DIR:-$HOME/.dsh/local-plugins}
-PLUGINS=(remove-logo harness-colors tensorfold-launcher)
+PLUGINS=(remove-logo harness-colors tensorfold-launcher session-toggles ios-compat mux-probe)
 
 # A checkout has this script beside apps/desktop; `curl ... | bash` has none and installs prebuilt apps.
 REPO=""
@@ -132,10 +137,14 @@ if (( HARNESS )); then
   # Linked from the checkout, so `git pull` updates them; keep the checkout in place.
   SOURCE=$REPO
  fi
- specs=()
- for plugin in "${PLUGINS[@]}"; do specs+=("@local/$plugin@link:$SOURCE/$plugin"); done
- (cd "$PROFILE" && pnpm add "${specs[@]}")
- "$NODE" - "$PROFILE/package.json" "${PLUGINS[@]}" <<'EOF'
+ # Link the plugins into one profile and list them in its bundles.
+ add_fork_plugins() {
+  local profile=$1
+  local specs=()
+  local plugin
+  for plugin in "${PLUGINS[@]}"; do specs+=("@local/$plugin@link:$SOURCE/$plugin"); done
+  (cd "$profile" && pnpm add "${specs[@]}")
+  "$NODE" - "$profile/package.json" "${PLUGINS[@]}" <<'EOF'
 const fs = require('node:fs')
 const [file, ...plugins] = process.argv.slice(2)
 const manifest = JSON.parse(fs.readFileSync(file, 'utf8'))
@@ -146,6 +155,15 @@ for (const plugin of plugins) {
 }
 fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
 EOF
+}
+ add_fork_plugins "$PROFILE"
+
+ if [[ -f "$WEB_PROFILE/package.json" ]]; then
+  step "Adding this fork's plugins to the Harness web profile"
+  add_fork_plugins "$WEB_PROFILE"
+ else
+  echo "note: no web profile at $WEB_PROFILE; open the web client once, then run this again" >&2
+ fi
 
  PATCH="$PROFILE/cordis.patch.yml"
  touch "$PATCH"
