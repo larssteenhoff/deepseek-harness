@@ -42,5 +42,5 @@ window.__ModuleLoader__.load({ id: '@local/row-status', factory(require) {
       disposed.clear()
     })
   }
-  return { inject: ['uiSession'], apply }
+  return { inject: ['uiSession', 'uiSession.sessionStatus'], apply }
 }})
