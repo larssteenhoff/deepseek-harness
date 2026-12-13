@@ -10,8 +10,8 @@
 #   2. Installs ~/Applications/TensorFold Bar.app: downloaded, or with --build-tensorfold-bar
 #      cloned into ~/TensorFoldBar (or TENSORFOLD_BAR_DIR) and built.
 #   3. Sets up the Harness desktop profile (~/.dsh/profiles/desktop): this fork's plugins
-#      remove-logo, harness-colors, tensorfold-launcher, session-toggles, ios-compat and
-#      mux-probe, and a "TensorFold (local)" model at http://127.0.0.1:8080/v1 as the
+#      remove-logo, harness-colors, tensorfold-launcher, session-toggles, row-status,
+#      ios-compat and mux-probe, and a "TensorFold (local)" model at http://127.0.0.1:8080/v1 as the
 #      default model. A web profile (~/.dsh/profiles/web) that already exists gets the same
 #      plugins, so the browser client keeps the desktop's session toggles, hidden logo and
 #      Safari 16.7 polyfills.
@@ -30,7 +30,7 @@ APPS=${INSTALL_APPS_DIR:-$HOME/Applications}
 PROFILE=${DSH_PROFILE_DIR:-$HOME/.dsh/profiles/desktop}
 WEB_PROFILE=${DSH_WEB_PROFILE_DIR:-$HOME/.dsh/profiles/web}
 PLUGINS_DIR=${DSH_LOCAL_PLUGINS_DIR:-$HOME/.dsh/local-plugins}
-PLUGINS=(remove-logo harness-colors tensorfold-launcher session-toggles ios-compat mux-probe)
+PLUGINS=(remove-logo harness-colors tensorfold-launcher session-toggles row-status ios-compat mux-probe)
 
 # A checkout has this script beside apps/desktop; `curl ... | bash` has none and installs prebuilt apps.
 REPO=""

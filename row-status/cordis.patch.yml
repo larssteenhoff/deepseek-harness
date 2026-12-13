@@ -1,0 +1,3 @@
+- insert:
+    - id: row-status
+      name: '@local/row-status'
